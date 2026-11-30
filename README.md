@@ -1,0 +1,21 @@
+# PitStop API
+
+Backend REST API Node.js/Express untuk MySQL pitstop.
+
+## Endpoint
+
+Auth, customers, vehicles, categories, suppliers, services, spareparts, service-jobs, job-attributes, service-parts, stock-movements, reports.
+
+## Auth
+
+JWT access token, rotating refresh token, bcrypt password hashing, role admin/mekanik.
+
+## Run
+
+```bash
+npm install
+npm test
+npm start
+```
+
+Android CRUD belum dikerjakan. `.env` dan node_modules di-ignore Git.
