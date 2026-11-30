@@ -1,0 +1,7 @@
+import {Router} from 'express'; import {pool} from '../../config/database.js'; import {auth,allow} from '../../middleware/auth.js';
+const r=Router(); r.use(auth);
+r.get('/',async(_,res,next)=>{try{const [rows]=await pool.query('SELECT * FROM customers ORDER BY id DESC');res.json(rows);}catch(e){next(e);}});
+r.get('/:id',async(req,res,next)=>{try{const [rows]=await pool.execute('SELECT * FROM customers WHERE id=?',[req.params.id]);if(!rows[0])return res.sendStatus(404);res.json(rows[0]);}catch(e){next(e);}});
+r.post('/',async(req,res,next)=>{try{const {name,phone,email=null,address=null}=req.body;if(!name||!phone)return res.status(400).json({message:'name and phone required'});const [x]=await pool.execute('INSERT INTO customers(name,phone,email,address) VALUES(?,?,?,?)',[name,phone,email,address]);res.status(201).json({id:x.insertId,...req.body});}catch(e){next(e);}});
+r.put('/:id',async(req,res,next)=>{try{const {name,phone,email=null,address=null}=req.body;if(!name||!phone)return res.status(400).json({message:'name and phone required'});const [x]=await pool.execute('UPDATE customers SET name=?,phone=?,email=?,address=? WHERE id=?',[name,phone,email,address,req.params.id]);if(!x.affectedRows)return res.sendStatus(404);res.json({id:Number(req.params.id),name,phone,email,address});}catch(e){next(e);}});
+r.delete('/:id',allow('admin'),async(req,res,next)=>{try{const [x]=await pool.execute('DELETE FROM customers WHERE id=?',[req.params.id]);if(!x.affectedRows)return res.sendStatus(404);res.sendStatus(204);}catch(e){next(e);}}); export default r;
