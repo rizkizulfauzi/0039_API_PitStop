@@ -1,0 +1,1 @@
+import express from 'express'; import auth from './modules/auth/auth.routes.js'; export const app=express(); app.use(express.json()); app.get('/api/v1/health',(_,res)=>res.json({status:'ok'})); app.use('/api/v1/auth',auth); app.use((e,_,res,__)=>{console.error(e);res.status(500).json({message:'internal server error'});});
