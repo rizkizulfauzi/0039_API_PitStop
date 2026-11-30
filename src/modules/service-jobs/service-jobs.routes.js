@@ -1,11 +1,1 @@
-import {Router} from 'express';
-import {pool} from '../../config/database.js';
-import {auth, allow} from '../../middleware/auth.js';
-
-const r = Router();
-r.use(auth);
-r.get('/', async (_, res, next) => { try { const [rows] = await pool.query('SELECT * FROM categories ORDER BY id DESC'); res.json(rows); } catch (e) { next(e); } });
-r.post('/', allow('admin'), async (req, res, next) => { try { const {name, description = null} = req.body; if (!name) return res.status(400).json({message: 'name required'}); const [x] = await pool.execute('INSERT INTO categories(name,description) VALUES(?,?)', [name, description]); res.status(201).json({id: x.insertId, name, description}); } catch (e) { next(e); } });
-r.put('/:id', allow('admin'), async (req, res, next) => { try { const {name, description = null} = req.body; if (!name) return res.status(400).json({message: 'name required'}); const [x] = await pool.execute('UPDATE categories SET name=?,description=? WHERE id=?', [name, description, req.params.id]); if (!x.affectedRows) return res.sendStatus(404); res.json({id: Number(req.params.id), name, description}); } catch (e) { next(e); } });
-r.delete('/:id', allow('admin'), async (req, res, next) => { try { const [x] = await pool.execute('DELETE FROM categories WHERE id=?', [req.params.id]); if (!x.affectedRows) return res.sendStatus(404); res.sendStatus(204); } catch (e) { next(e); } });
-export default r;
+import {Router} from 'express'; import {pool} from '../../config/database.js'; import {auth} from '../../middleware/auth.js'; const r=Router(); r.use(auth); r.get('/',async(_,res,next)=>{try{const[x]=await pool.query('SELECT * FROM service_jobs ORDER BY id DESC');res.json(x)}catch(e){next(e)}}); r.post('/',async(q,res,next)=>{try{const{customer_id,vehicle_id,service_id=null,complaint=null,notes=null}=q.body;if(!customer_id||!vehicle_id)return res.status(400).json({message:'customer_id and vehicle_id required'});const[x]=await pool.execute('INSERT INTO service_jobs(customer_id,vehicle_id,mechanic_id,service_id,complaint,notes) VALUES(?,?,?,?,?,?)',[customer_id,vehicle_id,q.user.sub,service_id,complaint,notes]);res.status(201).json({id:x.insertId})}catch(e){next(e)}}); export default r;
