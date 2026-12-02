@@ -18,7 +18,7 @@ npm test
 npm start
 ```
 
-Android CRUD belum dikerjakan. `.env` dan node_modules di-ignore Git.
+Android memakai API backend. Customer CRUD dan Vehicle CRUD API tersedia. `.env` dan node_modules di-ignore Git.
 
 
 ## Progress 3 Desember 2026
