@@ -19,3 +19,8 @@ npm start
 ```
 
 Android CRUD belum dikerjakan. `.env` dan node_modules di-ignore Git.
+
+
+## Progress 3 Desember 2026
+
+Customer CRUD dan Vehicle CRUD API tersedia untuk integrasi Android. Android Customer memakai list, create, update, delete. Vehicle list Android sudah memakai endpoint API; form kendaraan masih tahap berikutnya.
