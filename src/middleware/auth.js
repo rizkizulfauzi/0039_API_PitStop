@@ -1,1 +1,51 @@
-import jwt from 'jsonwebtoken'; export function auth(req,res,next){try{const h=req.headers.authorization||'';if(!h.startsWith('Bearer '))return res.status(401).json({message:'missing bearer token'});req.user=jwt.verify(h.slice(7),process.env.JWT_SECRET);next();}catch{return res.status(401).json({message:'invalid or expired token'});}} export const allow=(...roles)=>(req,res,next)=>roles.includes(req.user?.role)?next():res.status(403).json({message:'forbidden'});
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { query } from '../config/database.js';
+import { ApiError, asyncHandler } from '../utils/http.js';
+
+export function signAccessToken(user) {
+  return jwt.sign({ sub: user.id, role: user.role, name: user.name, type: 'access' }, env.jwt.secret, {
+    expiresIn: env.jwt.accessTtl
+  });
+}
+
+export function signRefreshToken(user) {
+  return jwt.sign({ sub: user.id, type: 'refresh' }, env.jwt.secret, {
+    expiresIn: `${env.jwt.refreshDays}d`
+  });
+}
+
+/** Verifikasi access token + status aktif akun (REQ-AUTH-02/03). */
+export const auth = asyncHandler(async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) throw new ApiError(401, 'Token akses tidak ditemukan');
+
+  let payload;
+  try {
+    payload = jwt.verify(header.slice(7), env.jwt.secret);
+  } catch {
+    throw new ApiError(401, 'Token tidak valid atau kedaluwarsa');
+  }
+  if (payload.type !== 'access') throw new ApiError(401, 'Token akses tidak valid');
+
+  const rows = await query('SELECT id, name, email, role, is_active FROM users WHERE id = ? LIMIT 1', [
+    payload.sub
+  ]);
+  const user = rows[0];
+  if (!user) throw new ApiError(401, 'Akun tidak ditemukan');
+  if (!user.is_active) throw new ApiError(403, 'Akun tidak aktif. Hubungi Admin.');
+
+  req.user = { ...user, is_active: Boolean(user.is_active) };
+  next();
+});
+
+/** Otorisasi RBAC tingkat middleware (REQ-USR-01). */
+export const allow =
+  (...roles) =>
+  (req, res, next) => {
+    if (!req.user) return next(new ApiError(401, 'Belum terautentikasi'));
+    if (!roles.includes(req.user.role)) {
+      return next(new ApiError(403, 'Anda tidak memiliki hak akses untuk aksi ini'));
+    }
+    next();
+  };
