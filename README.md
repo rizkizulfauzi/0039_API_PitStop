@@ -160,3 +160,29 @@ DB_NAME=pitstop_test npm test
 ```
 
 Selalu jalankan `mysql -u root < database/schema.sql` (tanpa nama database) agar tidak salah sasaran.
+
+### Backup & restore database
+
+```bash
+npm run db:backup
+# -> backups/pitstop-YYYYMMDD-HHmmss.sql (maksimal 10 berkas terakhir disimpan)
+```
+
+Restore:
+
+```bash
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS pitstop CHARACTER SET utf8mb4;"
+mysql -u root pitstop < backups/pitstop-XXXXXXXXXXXXXX.sql
+```
+
+`database/schema.sql` sekarang **tidak menghapus data** (semua `CREATE TABLE IF NOT EXISTS`).
+Untuk mengosongkan database secara sengaja:
+
+```bash
+mysql -u root < database/reset.sql   # DROP DATABASE pitstop
+mysql -u root < database/schema.sql  # buat ulang tabel kosong
+npm run seed
+```
+
+Jika MySQL (XAMPP) mati, backend membalas HTTP 503 dengan pesan
+"Database tidak dapat diakses" — bukan error 500 yang membingungkan.

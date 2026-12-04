@@ -1,25 +1,15 @@
--- PENTING: file ini berisi 'USE pitstop'. Jalankan dengan:
---   mysql -u root < database/schema.sql
--- Jangan arahkan ke database lain (mis. 'mysql pitstop_test < schema.sql'),
--- karena perintah USE akan tetap memakai database pitstop.
--- PitStop database schema (SRS v1.0 — Appendix D)
--- MySQL 8.0+ / MariaDB 10.4+ · utf8mb4 · UUID CHAR(36) primary keys
+-- PENTING:
+--   1. File ini TIDAK menghapus data (semua CREATE ... IF NOT EXISTS).
+--      Untuk mengosongkan database gunakan database/reset.sql (destruktif, terpisah).
+--   2. File ini berisi 'USE pitstop'. Jalankan dengan:
+--        mysql -u root < database/schema.sql
+--      Jangan diarahkan ke database lain (mis. 'mysql pitstop_test < schema.sql').
 CREATE DATABASE IF NOT EXISTS pitstop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE pitstop;
 
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS service_parts;
-DROP TABLE IF EXISTS service_records;
-DROP TABLE IF EXISTS vehicles;
-DROP TABLE IF EXISTS customers;
-DROP TABLE IF EXISTS spare_parts;
-DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS refresh_tokens;
-DROP TABLE IF EXISTS users;
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- D.1 users -------------------------------------------------------------
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id            CHAR(36)     NOT NULL,
   name          VARCHAR(100) NOT NULL,
   email         VARCHAR(150) NOT NULL,
@@ -33,7 +23,7 @@ CREATE TABLE users (
 ) ENGINE = InnoDB;
 
 -- D.2 refresh_tokens ----------------------------------------------------
-CREATE TABLE refresh_tokens (
+CREATE TABLE IF NOT EXISTS refresh_tokens (
   id         CHAR(36)     NOT NULL,
   user_id    CHAR(36)     NOT NULL,
   token_hash VARCHAR(255) NOT NULL,
@@ -47,7 +37,7 @@ CREATE TABLE refresh_tokens (
 ) ENGINE = InnoDB;
 
 -- D.3 categories --------------------------------------------------------
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS categories (
   id          CHAR(36)     NOT NULL,
   name        VARCHAR(100) NOT NULL,
   description TEXT         NULL,
@@ -58,7 +48,7 @@ CREATE TABLE categories (
 ) ENGINE = InnoDB;
 
 -- D.4 spare_parts -------------------------------------------------------
-CREATE TABLE spare_parts (
+CREATE TABLE IF NOT EXISTS spare_parts (
   id          CHAR(36)      NOT NULL,
   category_id CHAR(36)      NOT NULL,
   sku         VARCHAR(50)   NOT NULL,
@@ -79,7 +69,7 @@ CREATE TABLE spare_parts (
 ) ENGINE = InnoDB;
 
 -- D.5 customers ---------------------------------------------------------
-CREATE TABLE customers (
+CREATE TABLE IF NOT EXISTS customers (
   id         CHAR(36)     NOT NULL,
   name       VARCHAR(150) NOT NULL,
   phone      VARCHAR(25)  NOT NULL,
@@ -91,7 +81,7 @@ CREATE TABLE customers (
 ) ENGINE = InnoDB;
 
 -- D.6 vehicles ----------------------------------------------------------
-CREATE TABLE vehicles (
+CREATE TABLE IF NOT EXISTS vehicles (
   id           CHAR(36)     NOT NULL,
   customer_id  CHAR(36)     NOT NULL,
   plate_number VARCHAR(20)  NOT NULL,
@@ -110,7 +100,7 @@ CREATE TABLE vehicles (
 ) ENGINE = InnoDB;
 
 -- D.7 service_records ---------------------------------------------------
-CREATE TABLE service_records (
+CREATE TABLE IF NOT EXISTS service_records (
   id            CHAR(36)      NOT NULL,
   vehicle_id    CHAR(36)      NOT NULL,
   user_id       CHAR(36)      NOT NULL,
@@ -136,7 +126,7 @@ CREATE TABLE service_records (
 ) ENGINE = InnoDB;
 
 -- D.8 service_parts -----------------------------------------------------
-CREATE TABLE service_parts (
+CREATE TABLE IF NOT EXISTS service_parts (
   id         CHAR(36)      NOT NULL,
   service_id CHAR(36)      NOT NULL,
   part_id    CHAR(36)      NOT NULL,
