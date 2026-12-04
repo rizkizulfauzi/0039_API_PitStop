@@ -1,9 +1,62 @@
 # PitStop API
 
-REST API Node.js/Express untuk aplikasi PitStop (SRS v1.0 — 20240140039).
-Database MySQL 8.0 dengan 8 tabel sesuai Appendix D, seluruh primary key `CHAR(36)` UUID.
+Backend REST API Node.js/Express untuk MySQL pitstop.
 
-## Menjalankan
+## Endpoint
+
+Auth, customers, vehicles, categories, suppliers, services, spareparts, service-jobs, job-attributes, service-parts, stock-movements, reports.
+
+## Auth
+
+JWT access token, rotating refresh token, bcrypt password hashing, role admin/mekanik.
+
+## Run
+
+```bash
+npm install
+npm test
+npm start
+```
+
+Android memakai API backend. Customer CRUD dan Vehicle CRUD API tersedia. `.env` dan node_modules di-ignore Git.
+
+
+## Progress Awal Backend
+
+Backend Express/MySQL dibangun bertahap setelah fondasi UI:
+
+- Auth JWT, refresh token, bcrypt, dan role admin/mekanik.
+- Customer dan vehicle CRUD API.
+- Supplier, category, service, sparepart, service-job, stock movement, job attributes, service-parts, dan reports.
+- Database MySQL `pitstop` dan route API `/api/v1`.
+
+Commit backend penting:
+
+```text
+8d9f06a feat: bootstrap PitStop API auth foundation
+97f3d9a feat: add customer and supplier CRUD API
+99e3e98 feat: add vehicle and category CRUD API
+54b22b4 feat: add category and service API foundations
+e79ddcd feat: complete service job CRUD and status API
+854932e feat: add admin reports API
+52645e3 fix: harden authentication and refresh token rotation
+eea6fd5 fix: support bcrypt authentication for Android login
+```
+
+## Progress 3 Desember 2026
+
+Customer CRUD dan Vehicle CRUD API tersedia untuk integrasi Android. Android Customer memakai list, create, update, delete. Vehicle list Android sudah memakai endpoint API; form kendaraan masih tahap berikutnya.
+
+## Pembaruan 4 Desember 2026 — Implementasi SRS v1.0
+
+Bagian ini ditambahkan; riwayat di bawah tidak diubah.
+
+Backend sekarang mengikuti SRS v1.0 (Appendix D): **8 tabel** dengan primary key UUID `CHAR(36)`
+(`users`, `refresh_tokens`, `categories`, `spare_parts`, `customers`, `vehicles`,
+`service_records`, `service_parts`). Tabel `suppliers`, `services`, `service_jobs`,
+`job_attributes`, dan `stock_movements` dari rancangan sebelumnya dihapus karena tidak ada di SRS.
+
+### Setup
 
 ```bash
 cp .env.example .env          # sesuaikan kredensial MySQL
@@ -13,20 +66,9 @@ npm run seed                  # data demo + akun admin/mekanik
 npm start                     # http://localhost:3000/api/v1
 ```
 
-Akun demo hasil seed:
+Akun demo: `admin@pitstop.local / Admin12345` dan `mekanik@pitstop.local / Mekanik12345`.
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin | admin@pitstop.local | Admin12345 |
-| Mekanik | mekanik@pitstop.local | Mekanik12345 |
-
-## Skema basis data (Appendix D)
-
-`users`, `refresh_tokens`, `categories`, `spare_parts`, `customers`, `vehicles`,
-`service_records`, `service_parts` — UUID `CHAR(36)`, `CHECK` constraint untuk
-harga/stok/odometer/tahun, dan `ON DELETE RESTRICT` pada relasi induk.
-
-## Endpoint
+### Endpoint SRS
 
 | Method | Endpoint | Akses |
 |---|---|---|
@@ -48,28 +90,27 @@ harga/stok/odometer/tahun, dan `ON DELETE RESTRICT` pada relasi induk.
 | GET | `/exports/spare-parts.csv` | Admin |
 | GET | `/exports/services.csv` | Admin |
 
-Detail kontrak dan aturan bisnis ada pada komentar `REQ-*` di setiap controller.
+Aturan bisnis ditandai komentar `REQ-*` pada setiap controller.
 
-## Aturan penting
+### Aturan penting
 
-- Access token 15 menit, refresh token 7 hari, refresh token dirotasi dan di-revoke saat logout.
+- Access token 15 menit, refresh token 7 hari, rotasi + revoke saat logout.
 - Registrasi mandiri selalu `Mekanik` + `is_active = false` sampai diaktifkan Admin.
 - Admin tidak dapat menonaktifkan/menghapus akunnya sendiri.
-- `POST /services` menghitung `total_cost` di server, mengunci baris stok dengan
-  `SELECT ... FOR UPDATE`, dan melakukan `ROLLBACK` penuh + HTTP 409 bila stok kurang.
-- Penghapusan servis mengembalikan stok sparepart dalam satu transaksi.
+- `POST /services` menghitung `total_cost` di server, mengunci stok `SELECT ... FOR UPDATE`,
+  `ROLLBACK` penuh + HTTP 409 bila stok kurang.
+- Hapus servis mengembalikan stok sparepart dalam satu transaksi.
 
-## Pengujian
+### Pengujian
 
 ```bash
 npm test
 ```
 
-25 pengujian integrasi (`node:test`) mencakup autentikasi, rotasi/revoke token,
-aktivasi akun, RBAC, validasi, transaksi stok, paginasi, dashboard, ekspor CSV,
-serta aturan `ON DELETE RESTRICT`. Pengujian memerlukan database `pitstop` yang aktif.
+25 pengujian integrasi (`node:test`): autentikasi, rotasi/revoke token, aktivasi akun, RBAC,
+validasi, transaksi stok, paginasi, dashboard, ekspor CSV, dan aturan `ON DELETE RESTRICT`.
 
-## Struktur
+### Struktur terbaru
 
 ```text
 src/
