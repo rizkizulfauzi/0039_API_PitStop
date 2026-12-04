@@ -67,20 +67,28 @@ export const login = asyncHandler(async (req, res) => {
   const user = rows[0];
   if (!user) throw new ApiError(401, 'Email belum terdaftar. Periksa kembali atau daftar akun baru.', 'USER_NOT_FOUND');
 
-  // Akun yang di-insert manual ke database bisa berisi password biasa.
-  // Jika cocok, hash di-upgrade otomatis ke bcrypt.
+  // Dukungan hash lama hasil insert manual / backend versi sebelumnya.
   const stored = user.password_hash || '';
   const isBcrypt = /^\$2[aby]\$/.test(stored);
+  const isSha256 = /^[a-f0-9]{64}$/i.test(stored);
   let valid = false;
+
   if (isBcrypt) {
     valid = await bcrypt.compare(password, stored);
-  } else if (stored === password) {
-    valid = true;
+  } else if (isSha256) {
+    valid = crypto.createHash('sha256').update(password).digest('hex') === stored.toLowerCase();
+  } else {
+    valid = stored === password;
+  }
+
+  // Setelah cocok, simpan ulang memakai bcrypt.
+  if (valid && !isBcrypt) {
     await query('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?', [
       await bcrypt.hash(password, 12),
       user.id
     ]);
   }
+
   if (!valid) throw new ApiError(401, 'Kata sandi salah.', 'WRONG_PASSWORD');
   if (!user.is_active) {
     throw new ApiError(403, 'Akun belum diaktifkan oleh Admin.', 'INACTIVE');

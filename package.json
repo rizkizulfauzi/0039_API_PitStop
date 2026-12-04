@@ -11,6 +11,7 @@
     "user:create": "node scripts/create-user.js",
     "db:backup": "node scripts/backup.js",
     "db:check": "node scripts/check-db.js",
+    "db:migrate-legacy": "node scripts/migrate-legacy.js",
     "test": "node --test test/api.test.js"
   },
   "dependencies": {

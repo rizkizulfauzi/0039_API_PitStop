@@ -201,3 +201,20 @@ pesannya menunjukkan variabel mana yang harus diperbaiki.
 
 Catatan: MySQL80 dan MariaDB XAMPP sama-sama memakai port 3306, jadi **hanya satu yang bisa jalan**.
 Kalau memakai MySQL80: hentikan MySQL di XAMPP Control Panel, lalu `services.msc` → `MySQL80` → Start.
+
+### Migrasi dari skema lama (12 tabel) ke skema SRS (8 tabel)
+
+Kalau database `pitstop` sudah berisi data dari versi backend lama (id `BIGINT`, role `admin/mekanik`,
+tabel `spareparts`/`service_jobs`), jalankan:
+
+```bash
+npm run db:backup          # selalu backup dulu
+npm run db:migrate-legacy
+```
+
+Skrip migrasi:
+- meng-rename tabel lama menjadi `legacy_*` (tidak ada DROP / tidak ada data hilang),
+- membuat 8 tabel skema SRS,
+- menyalin users, customers, vehicles, categories, spareparts, service_jobs, service_parts,
+- memetakan peran `admin`→`Admin`, `mekanik`→`Mekanik` dan mempertahankan hash password lama
+  (SHA-256 tetap bisa login, lalu otomatis di-upgrade ke bcrypt).
