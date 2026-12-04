@@ -10,6 +10,7 @@
     "seed": "node scripts/seed.js",
     "user:create": "node scripts/create-user.js",
     "db:backup": "node scripts/backup.js",
+    "db:check": "node scripts/check-db.js",
     "test": "node --test test/api.test.js"
   },
   "dependencies": {

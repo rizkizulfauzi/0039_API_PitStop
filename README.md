@@ -186,3 +186,18 @@ npm run seed
 
 Jika MySQL (XAMPP) mati, backend membalas HTTP 503 dengan pesan
 "Database tidak dapat diakses" — bukan error 500 yang membingungkan.
+
+### Backend menunjuk ke MySQL atau MariaDB?
+
+Backend mengikuti `Backend/.env`, jadi bisa dipakai untuk **MySQL 8.0 (service MySQL80)** maupun
+MariaDB XAMPP — asalkan host/port/user/password benar.
+
+```bash
+npm run db:check
+```
+
+Perintah ini menampilkan versi server, port, daftar tabel, dan akun yang ada. Kalau gagal konek,
+pesannya menunjukkan variabel mana yang harus diperbaiki.
+
+Catatan: MySQL80 dan MariaDB XAMPP sama-sama memakai port 3306, jadi **hanya satu yang bisa jalan**.
+Kalau memakai MySQL80: hentikan MySQL di XAMPP Control Panel, lalu `services.msc` → `MySQL80` → Start.
