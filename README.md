@@ -1,48 +1,83 @@
 # PitStop API
 
-Backend REST API Node.js/Express untuk MySQL pitstop.
+REST API Node.js/Express untuk aplikasi PitStop (SRS v1.0 — 20240140039).
+Database MySQL 8.0 dengan 8 tabel sesuai Appendix D, seluruh primary key `CHAR(36)` UUID.
+
+## Menjalankan
+
+```bash
+cp .env.example .env          # sesuaikan kredensial MySQL
+mysql -u root -p < database/schema.sql
+npm install
+npm run seed                  # data demo + akun admin/mekanik
+npm start                     # http://localhost:3000/api/v1
+```
+
+Akun demo hasil seed:
+
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Admin | admin@pitstop.local | Admin12345 |
+| Mekanik | mekanik@pitstop.local | Mekanik12345 |
+
+## Skema basis data (Appendix D)
+
+`users`, `refresh_tokens`, `categories`, `spare_parts`, `customers`, `vehicles`,
+`service_records`, `service_parts` — UUID `CHAR(36)`, `CHECK` constraint untuk
+harga/stok/odometer/tahun, dan `ON DELETE RESTRICT` pada relasi induk.
 
 ## Endpoint
 
-Auth, customers, vehicles, categories, suppliers, services, spareparts, service-jobs, job-attributes, service-parts, stock-movements, reports.
+| Method | Endpoint | Akses |
+|---|---|---|
+| POST | `/auth/register` | publik (akun nonaktif) |
+| POST | `/auth/login` | publik (403 bila nonaktif) |
+| POST | `/auth/refresh` | publik (rotasi token) |
+| POST | `/auth/logout` | terautentikasi |
+| GET | `/auth/me` | terautentikasi |
+| GET/POST/PUT/DELETE | `/users` | Admin |
+| GET | `/categories` | Admin & Mekanik |
+| POST/PUT/DELETE | `/categories` | Admin |
+| GET | `/spare-parts` | Admin & Mekanik (search, `low_stock`, paginasi) |
+| POST/PUT | `/spare-parts` | Admin & Mekanik |
+| DELETE | `/spare-parts` | Admin |
+| GET/POST/PUT/DELETE | `/customers` | Admin |
+| GET/POST/PUT/DELETE | `/vehicles` | Admin |
+| GET/POST/DELETE | `/services` | Admin |
+| GET | `/dashboard/summary` | Admin |
+| GET | `/exports/spare-parts.csv` | Admin |
+| GET | `/exports/services.csv` | Admin |
 
-## Auth
+Detail kontrak dan aturan bisnis ada pada komentar `REQ-*` di setiap controller.
 
-JWT access token, rotating refresh token, bcrypt password hashing, role admin/mekanik.
+## Aturan penting
 
-## Run
+- Access token 15 menit, refresh token 7 hari, refresh token dirotasi dan di-revoke saat logout.
+- Registrasi mandiri selalu `Mekanik` + `is_active = false` sampai diaktifkan Admin.
+- Admin tidak dapat menonaktifkan/menghapus akunnya sendiri.
+- `POST /services` menghitung `total_cost` di server, mengunci baris stok dengan
+  `SELECT ... FOR UPDATE`, dan melakukan `ROLLBACK` penuh + HTTP 409 bila stok kurang.
+- Penghapusan servis mengembalikan stok sparepart dalam satu transaksi.
+
+## Pengujian
 
 ```bash
-npm install
 npm test
-npm start
 ```
 
-Android memakai API backend. Customer CRUD dan Vehicle CRUD API tersedia. `.env` dan node_modules di-ignore Git.
+25 pengujian integrasi (`node:test`) mencakup autentikasi, rotasi/revoke token,
+aktivasi akun, RBAC, validasi, transaksi stok, paginasi, dashboard, ekspor CSV,
+serta aturan `ON DELETE RESTRICT`. Pengujian memerlukan database `pitstop` yang aktif.
 
-
-## Progress Awal Backend
-
-Backend Express/MySQL dibangun bertahap setelah fondasi UI:
-
-- Auth JWT, refresh token, bcrypt, dan role admin/mekanik.
-- Customer dan vehicle CRUD API.
-- Supplier, category, service, sparepart, service-job, stock movement, job attributes, service-parts, dan reports.
-- Database MySQL `pitstop` dan route API `/api/v1`.
-
-Commit backend penting:
+## Struktur
 
 ```text
-8d9f06a feat: bootstrap PitStop API auth foundation
-97f3d9a feat: add customer and supplier CRUD API
-99e3e98 feat: add vehicle and category CRUD API
-54b22b4 feat: add category and service API foundations
-e79ddcd feat: complete service job CRUD and status API
-854932e feat: add admin reports API
-52645e3 fix: harden authentication and refresh token rotation
-eea6fd5 fix: support bcrypt authentication for Android login
+src/
+├── app.js, server.js
+├── config/        env + connection pool + helper transaksi
+├── middleware/    auth (JWT + RBAC), error handler
+├── utils/         ApiError, validasi input, parsing JSON
+└── modules/       auth, users, categories, spare-parts, customers, vehicles,
+                   services, dashboard, exports
+database/schema.sql, scripts/seed.js, test/api.test.js
 ```
-
-## Progress 3 Desember 2026
-
-Customer CRUD dan Vehicle CRUD API tersedia untuk integrasi Android. Android Customer memakai list, create, update, delete. Vehicle list Android sudah memakai endpoint API; form kendaraan masih tahap berikutnya.
