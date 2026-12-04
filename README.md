@@ -122,3 +122,28 @@ src/
                    services, dashboard, exports
 database/schema.sql, scripts/seed.js, test/api.test.js
 ```
+
+### Membuat akun dari terminal (disarankan)
+
+Akun harus punya `password_hash` bcrypt. Cara paling aman:
+
+```bash
+npm run user:create -- --email nama@pitstop.local --password Rahasia123 --role Admin --name "Nama Lengkap"
+# opsi lain: --role Mekanik, --inactive (buat tanpa langsung aktif)
+```
+
+Perintah ini membuat akun baru atau memperbarui akun yang sudah ada (password, peran, status).
+
+### Akun hasil insert manual di database
+
+Kalau akun dimasukkan langsung lewat phpMyAdmin/SQL dengan **password biasa** (bukan hash bcrypt),
+login tetap bisa: server mencocokkan password tersebut lalu otomatis meng-upgrade kolom
+`password_hash` menjadi bcrypt. Setelah itu password tersimpan aman.
+
+Pesan error login sekarang dibedakan supaya mudah didiagnosis:
+
+| Kondisi | HTTP | Pesan |
+|---|---|---|
+| Email tidak ada di tabel users | 401 | `Email belum terdaftar...` |
+| Password tidak cocok | 401 | `Kata sandi salah.` |
+| Akun ada tapi `is_active = 0` | 403 | `Akun belum diaktifkan oleh Admin.` |

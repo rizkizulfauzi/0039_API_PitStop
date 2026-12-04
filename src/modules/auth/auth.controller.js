@@ -65,11 +65,26 @@ export const login = asyncHandler(async (req, res) => {
 
   const rows = await query('SELECT * FROM users WHERE email = ? LIMIT 1', [email]);
   const user = rows[0];
-  if (!user) throw new ApiError(401, 'Email atau kata sandi salah');
+  if (!user) throw new ApiError(401, 'Email belum terdaftar. Periksa kembali atau daftar akun baru.', 'USER_NOT_FOUND');
 
-  const valid = await bcrypt.compare(password, user.password_hash);
-  if (!valid) throw new ApiError(401, 'Email atau kata sandi salah');
-  if (!user.is_active) throw new ApiError(403, 'Akun belum diaktifkan oleh Admin');
+  // Akun yang di-insert manual ke database bisa berisi password biasa.
+  // Jika cocok, hash di-upgrade otomatis ke bcrypt.
+  const stored = user.password_hash || '';
+  const isBcrypt = /^\$2[aby]\$/.test(stored);
+  let valid = false;
+  if (isBcrypt) {
+    valid = await bcrypt.compare(password, stored);
+  } else if (stored === password) {
+    valid = true;
+    await query('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?', [
+      await bcrypt.hash(password, 12),
+      user.id
+    ]);
+  }
+  if (!valid) throw new ApiError(401, 'Kata sandi salah.', 'WRONG_PASSWORD');
+  if (!user.is_active) {
+    throw new ApiError(403, 'Akun belum diaktifkan oleh Admin.', 'INACTIVE');
+  }
 
   res.json(await issueSession(user));
 });
