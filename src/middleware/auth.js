@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { query } from '../config/database.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
@@ -10,9 +11,12 @@ export function signAccessToken(user) {
 }
 
 export function signRefreshToken(user) {
-  return jwt.sign({ sub: user.id, type: 'refresh' }, env.jwt.secret, {
-    expiresIn: `${env.jwt.refreshDays}d`
-  });
+  // jti unik wajib: tanpa ini token hasil rotasi bisa identik bila dibuat pada detik yang sama.
+  return jwt.sign(
+    { sub: user.id, type: 'refresh', jti: crypto.randomUUID() },
+    env.jwt.secret,
+    { expiresIn: `${env.jwt.refreshDays}d` }
+  );
 }
 
 /** Verifikasi access token + status aktif akun (REQ-AUTH-02/03). */

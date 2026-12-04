@@ -1,3 +1,7 @@
+-- PENTING: file ini berisi 'USE pitstop'. Jalankan dengan:
+--   mysql -u root < database/schema.sql
+-- Jangan arahkan ke database lain (mis. 'mysql pitstop_test < schema.sql'),
+-- karena perintah USE akan tetap memakai database pitstop.
 -- PitStop database schema (SRS v1.0 — Appendix D)
 -- MySQL 8.0+ / MariaDB 10.4+ · utf8mb4 · UUID CHAR(36) primary keys
 CREATE DATABASE IF NOT EXISTS pitstop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

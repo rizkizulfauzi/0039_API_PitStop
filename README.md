@@ -147,3 +147,16 @@ Pesan error login sekarang dibedakan supaya mudah didiagnosis:
 | Email tidak ada di tabel users | 401 | `Email belum terdaftar...` |
 | Password tidak cocok | 401 | `Kata sandi salah.` |
 | Akun ada tapi `is_active = 0` | 403 | `Akun belum diaktifkan oleh Admin.` |
+
+### Menjalankan pengujian tanpa mengganggu data demo
+
+`schema.sql` memakai `USE pitstop`, jadi untuk database uji jalankan tanpa dua baris itu:
+
+```bash
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS pitstop_test CHARACTER SET utf8mb4;"
+sed '/^CREATE DATABASE/d;/^USE pitstop;/d' database/schema.sql | mysql -u root pitstop_test
+DB_NAME=pitstop_test npm run seed
+DB_NAME=pitstop_test npm test
+```
+
+Selalu jalankan `mysql -u root < database/schema.sql` (tanpa nama database) agar tidak salah sasaran.
