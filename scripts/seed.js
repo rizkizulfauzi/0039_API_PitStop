@@ -21,7 +21,8 @@ async function main() {
     await query(
       `INSERT INTO users (id, name, email, password_hash, role, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role)`,
+       ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role),
+         password_hash = VALUES(password_hash), is_active = TRUE, updated_at = VALUES(updated_at)`,
       [id, name, email, await bcrypt.hash(password, 12), role, active, now, now]
     );
     const rows = await query('SELECT id, role FROM users WHERE email = ?', [email]);
