@@ -247,3 +247,21 @@ export const remove = asyncHandler(async (req, res) => {
 
   res.json({ message: 'Riwayat servis dihapus dan stok dikembalikan' });
 });
+
+/** Lampirkan atau ganti nama foto bukti tanpa mengubah data servis lain (REQ-SRV-01/04). */
+export const updatePhoto = asyncHandler(async (req, res) => {
+  const rows = await query('SELECT id FROM service_records WHERE id = ? LIMIT 1', [req.params.id]);
+  if (!rows.length) throw new ApiError(404, 'Riwayat servis tidak ditemukan');
+
+  const raw = req.body.photo_path;
+  const photoPath = raw === undefined || raw === null || raw === '' ? null : text(raw, 255);
+  if (raw !== undefined && raw !== null && raw !== '' && !photoPath) {
+    throw new ApiError(400, 'photo_path tidak valid');
+  }
+
+  await query('UPDATE service_records SET photo_path = ?, updated_at = NOW() WHERE id = ?', [
+    photoPath,
+    req.params.id
+  ]);
+  res.json(await loadService(req.params.id));
+});
