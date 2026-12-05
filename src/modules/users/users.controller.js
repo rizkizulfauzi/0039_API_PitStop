@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { query } from '../../config/database.js';
 import { ApiError, asyncHandler } from '../../utils/http.js';
-import { isEmail, text } from '../../utils/validate.js';
+import { isEmail, pageParams, text } from '../../utils/validate.js';
 
 const ROLES = ['Admin', 'Mekanik'];
 
@@ -17,6 +17,7 @@ const mapUser = (u) => ({
 });
 
 export const list = asyncHandler(async (req, res) => {
+  const { page, limit, offset } = pageParams(req.query, 50, 200);
   const q = `%${text(req.query.q, 100)}%`;
   const params = [q, q];
   let filter = '';
@@ -24,11 +25,22 @@ export const list = asyncHandler(async (req, res) => {
     filter = ' AND role = ?';
     params.push(req.query.role);
   }
-  const rows = await query(
-    `SELECT * FROM users WHERE (name LIKE ? OR email LIKE ?)${filter} ORDER BY role, name`,
+
+  const totalRows = await query(
+    `SELECT COUNT(*) AS total FROM users WHERE (name LIKE ? OR email LIKE ?)${filter}`,
     params
   );
-  res.json(rows.map(mapUser));
+  const rows = await query(
+    `SELECT * FROM users WHERE (name LIKE ? OR email LIKE ?)${filter} ORDER BY role, name LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  res.json({
+    items: rows.map(mapUser),
+    total: Number(totalRows[0].total),
+    page,
+    limit
+  });
 });
 
 /** REQ-USR-02: Admin membuat akun yang langsung aktif. */

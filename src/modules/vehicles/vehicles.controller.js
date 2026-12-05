@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { query } from '../../config/database.js';
 import { ApiError, asyncHandler } from '../../utils/http.js';
-import { jsonOrNull, parseJson, text, toInt } from '../../utils/validate.js';
+import { jsonOrNull, pageParams, parseJson, text, toInt } from '../../utils/validate.js';
 
 const mapVehicle = (v) => ({
   id: v.id,
@@ -22,8 +22,9 @@ const mapVehicle = (v) => ({
 const SELECT_VEHICLE = `SELECT v.*, c.name AS customer_name, c.phone AS customer_phone
   FROM vehicles v JOIN customers c ON c.id = v.customer_id`;
 
-/** REQ-VEH-01/02: daftar dan pencarian kendaraan Admin. */
+/** REQ-VEH-01/02: daftar dan pencarian kendaraan Admin (berpaginasi, SRS 5.1). */
 export const list = asyncHandler(async (req, res) => {
+  const { page, limit, offset } = pageParams(req.query, 50, 200);
   const q = `%${text(req.query.q, 100)}%`;
   const where = ['(v.plate_number LIKE ? OR v.brand LIKE ? OR v.model LIKE ? OR c.name LIKE ?)'];
   const params = [q, q, q, q];
@@ -31,11 +32,23 @@ export const list = asyncHandler(async (req, res) => {
     where.push('v.customer_id = ?');
     params.push(req.query.customer_id);
   }
-  const rows = await query(
-    `${SELECT_VEHICLE} WHERE ${where.join(' AND ')} ORDER BY v.plate_number`,
+  const clause = `WHERE ${where.join(' AND ')}`;
+
+  const totalRows = await query(
+    `SELECT COUNT(*) AS total FROM vehicles v JOIN customers c ON c.id = v.customer_id ${clause}`,
     params
   );
-  res.json(rows.map(mapVehicle));
+  const rows = await query(
+    `${SELECT_VEHICLE} ${clause} ORDER BY v.plate_number LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  res.json({
+    items: rows.map(mapVehicle),
+    total: Number(totalRows[0].total),
+    page,
+    limit
+  });
 });
 
 export const detail = asyncHandler(async (req, res) => {
