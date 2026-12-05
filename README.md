@@ -272,3 +272,20 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
   (REQ-SRV-04), jadi ketika data aplikasi dibersihkan atau aplikasi dipasang ulang, berkasnya
   hilang sementara database masih menyimpan nama berkasnya.
 - Tes integrasi **33 → 34**.
+
+
+---
+
+### Pembaruan 6 Desember 2026 (lanjutan) — skema bersih 8 tabel
+
+- Skema `pitstop` sebelumnya menyimpan 12 tabel sisa skema lama ber-prefix `legacy_*`
+  (`legacy_users`, `legacy_services`, `legacy_suppliers`, `legacy_stock_movements`, …).
+  Aplikasi tidak pernah menyentuhnya, tetapi membuat jumlah tabel tidak lagi 8 sesuai Appendix D.
+- Prosedur yang dijalankan (aman & reversibel):
+  1. `npm run db:backup` → `backups/pitstop-<stamp>.sql` (semua 20 tabel).
+  2. `mysqldump` 12 tabel `legacy_*` → `backups/legacy-arsip-<stamp>.sql`.
+  3. `DROP TABLE legacy_*` hanya setelah arsip terverifikasi (12 `CREATE TABLE` + data).
+- Hasil: **tepat 8 tabel** (users, refresh_tokens, categories, spare_parts, customers,
+  vehicles, service_records, service_parts), 7 relasi Appendix D.9 tetap utuh, dan jumlah
+  baris tidak berubah. Semua endpoint diuji ulang: 200.
+- Pemulihan bila dibutuhkan: `mysql -u root pitstop < backups/legacy-arsip-<stamp>.sql`.

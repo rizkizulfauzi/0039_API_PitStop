@@ -118,7 +118,7 @@ tanpa kamera) dan uji beban di atas 10.000 baris.
 
 ```bash
 cd Backend
-npm test            # 33 tes integrasi
+npm test            # 34 tes integrasi
 npm run db:check    # versi server, tabel, akun
 ```
 
@@ -128,5 +128,28 @@ SELECT rc.TABLE_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_NAME, rc.DELETE_RULE
 FROM information_schema.REFERENTIAL_CONSTRAINTS rc
 JOIN information_schema.KEY_COLUMN_USAGE kcu
   ON kcu.CONSTRAINT_NAME = rc.CONSTRAINT_NAME AND kcu.CONSTRAINT_SCHEMA = rc.CONSTRAINT_SCHEMA
-WHERE rc.CONSTRAINT_SCHEMA = 'pitstop' AND rc.TABLE_NAME NOT LIKE 'legacy%';
+WHERE rc.CONSTRAINT_SCHEMA = 'pitstop';
+```
+
+---
+
+## 8. Kebersihan basis data
+
+Skema `pitstop` diverifikasi **tepat 8 tabel** sesuai Appendix D. Sisa 12 tabel skema lama
+(`legacy_users`, `legacy_services`, `legacy_suppliers`, …) sudah **dipindahkan keluar** dari
+skema aktif pada 6 Desember 2026:
+
+1. `npm run db:backup` → `backups/pitstop-<stamp>.sql` (seluruh 20 tabel saat itu).
+2. `mysqldump ... legacy_*` → `backups/legacy-arsip-<stamp>.sql` (12 tabel + datanya).
+3. `DROP TABLE legacy_*` setelah arsip terverifikasi (12 `CREATE TABLE`, data ikut tersimpan).
+
+Baris pada 8 tabel inti tidak berubah setelah pembersihan (users 2, customers 2, vehicles 2,
+categories 2, spare_parts 2, service_records 2, service_parts 1, refresh_tokens 6), dan
+seluruh endpoint (`/dashboard/summary`, `/services`, `/customers`, `/vehicles`, `/users`,
+`/spare-parts`, `/categories`, kedua CSV) tetap membalas 200.
+
+Memulihkan arsip bila suatu saat diperlukan:
+
+```bash
+mysql -u root pitstop < backups/legacy-arsip-<stamp>.sql
 ```
