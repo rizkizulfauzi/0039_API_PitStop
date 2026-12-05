@@ -129,6 +129,12 @@ test('admin tidak dapat menonaktifkan akunnya sendiri', async () => {
   assert.equal(res.status, 409);
 });
 
+test('admin tidak dapat menghapus akunnya sendiri', async () => {
+  const me = await api('/auth/me', { token: adminToken });
+  const res = await api(`/users/${me.data.id}`, { method: 'DELETE', token: adminToken });
+  assert.equal(res.status, 409);
+});
+
 test('mekanik tidak boleh mengelola pelanggan', async () => {
   const res = await api('/customers', {
     method: 'POST',
@@ -339,6 +345,38 @@ test('kategori yang dipakai sparepart tidak dapat dihapus', async () => {
 
 test('pelanggan yang memiliki kendaraan tidak dapat dihapus', async () => {
   const res = await api(`/customers/${state.customerId}`, { method: 'DELETE', token: adminToken });
+  assert.equal(res.status, 409);
+});
+
+test('filter stok menipis hanya mengembalikan barang di bawah minimum', async () => {
+  const created = await api('/spare-parts', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      name: `Filter Stok ${suffix}`,
+      sku: `LOW-${suffix}`,
+      brand: 'Uji',
+      category_id: state.categoryId,
+      price: 5000,
+      stock: 1,
+      min_stock: 5
+    }
+  });
+  assert.equal(created.status, 201);
+
+  const res = await api('/spare-parts?low_stock=true&limit=200', { token: adminToken });
+  assert.equal(res.status, 200);
+  assert.ok(res.data.items.every((p) => p.stock <= p.min_stock));
+  assert.ok(res.data.items.some((p) => p.id === created.data.id));
+});
+
+test('kendaraan dengan riwayat servis tidak dapat dihapus', async () => {
+  const res = await api(`/vehicles/${state.vehicleId}`, { method: 'DELETE', token: adminToken });
+  assert.equal(res.status, 409);
+});
+
+test('sparepart yang sudah dipakai servis tidak dapat dihapus', async () => {
+  const res = await api(`/spare-parts/${state.partId}`, { method: 'DELETE', token: adminToken });
   assert.equal(res.status, 409);
 });
 
