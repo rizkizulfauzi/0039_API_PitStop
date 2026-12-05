@@ -351,6 +351,47 @@ test('hapus servis mengembalikan stok sparepart', async () => {
   assert.equal(after.data.stock, before.data.stock + 2);
 });
 
+test('daftar pelanggan berpaginasi', async () => {
+  const res = await api('/customers?page=1&limit=1', { token: adminToken });
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.data.items));
+  assert.equal(res.data.page, 1);
+  assert.equal(res.data.limit, 1);
+  assert.ok(res.data.items.length <= 1);
+  assert.ok(res.data.total >= res.data.items.length);
+
+  const next = await api('/customers?page=2&limit=1', { token: adminToken });
+  assert.equal(next.status, 200);
+  assert.equal(next.data.total, res.data.total);
+});
+
+test('daftar kendaraan berpaginasi', async () => {
+  const res = await api('/vehicles?page=1&limit=1', { token: adminToken });
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.data.items));
+  assert.equal(res.data.page, 1);
+  assert.equal(res.data.limit, 1);
+  assert.ok(res.data.total >= 1);
+});
+
+test('daftar pengguna berpaginasi', async () => {
+  const res = await api('/users?page=1&limit=1', { token: adminToken });
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.data.items));
+  assert.equal(res.data.items.length, 1);
+  assert.ok(res.data.total >= 2);
+
+  const filtered = await api('/users?role=Mekanik&limit=50', { token: adminToken });
+  assert.equal(filtered.status, 200);
+  assert.ok(filtered.data.items.every((u) => u.role === 'Mekanik'));
+});
+
+test('limit paginasi dibatasi batas atas', async () => {
+  const res = await api('/spare-parts?limit=100000', { token: adminToken });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.limit, 200);
+});
+
 test('logout mencabut refresh token', async () => {
   const res = await api('/auth/logout', {
     method: 'POST',
