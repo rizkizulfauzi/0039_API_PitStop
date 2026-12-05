@@ -348,6 +348,31 @@ test('pelanggan yang memiliki kendaraan tidak dapat dihapus', async () => {
   assert.equal(res.status, 409);
 });
 
+test('foto bukti dapat dilampirkan dan diganti', async () => {
+  const attach = await api(`/services/${state.serviceId}/photo`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { photo_path: 'service-uji.jpg' }
+  });
+  assert.equal(attach.status, 200);
+  assert.equal(attach.data.photo_path, 'service-uji.jpg');
+
+  const clear = await api(`/services/${state.serviceId}/photo`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { photo_path: null }
+  });
+  assert.equal(clear.status, 200);
+  assert.equal(clear.data.photo_path, null);
+
+  const missing = await api('/services/00000000-0000-0000-0000-000000000000/photo', {
+    method: 'PUT',
+    token: adminToken,
+    body: { photo_path: 'x.jpg' }
+  });
+  assert.equal(missing.status, 404);
+});
+
 test('filter stok menipis hanya mengembalikan barang di bawah minimum', async () => {
   const created = await api('/spare-parts', {
     method: 'POST',
