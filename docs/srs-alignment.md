@@ -1,8 +1,9 @@
 # Kesesuaian Proyek dengan SRS PitStop v1.0
 
 **Dokumen acuan:** `PitStop_SRS_0039-4.pdf` — SRS v1.0, Issue Date 03 Desember 2026 (31 halaman)
+Revisi `PitStop_SRS_0039-2.pdf` (26 halaman) diperiksa ulang: ke-18 kode REQ dan seluruh Appendix D identik, perbedaan hanya penomoran bagian dan jumlah halaman — tidak ada kebutuhan baru.
 **Diperiksa:** 5 Desember 2026 · **Repositori:** `0039_PitStop` (Android), `0039_API_PitStop` (Backend)
-**Metode verifikasi:** 29 tes integrasi (`npm test`), kueri `information_schema` untuk relasi, uji langsung di emulator.
+**Metode verifikasi:** 33 tes integrasi (`npm test`), kueri `information_schema` untuk relasi, uji langsung di emulator.
 
 ---
 
@@ -108,6 +109,7 @@ Seluruh kebutuhan SRS sudah terpenuhi per 5 Desember 2026:
 | 3 | Paginasi daftar pengguna (API + muat bertahap) | 5.1 | Selesai |
 | 4 | Muat bertahap pada UI sparepart | 5.1 | Selesai |
 | 5 | Detail kendaraan memakai `GET /vehicles/:id` | 3.4 REQ-VEH-02 | Selesai |
+| 6 | Layar Lupa Password: validasi email + kirim permintaan ke Admin (bukan prototipe mati) | 4.1 UI/UX | Selesai |
 
 Yang masih berupa *verifikasi perangkat*, bukan kode: uji kamera/galeri di HP fisik (emulator
 tanpa kamera) dan uji beban di atas 10.000 baris.
@@ -116,7 +118,7 @@ tanpa kamera) dan uji beban di atas 10.000 baris.
 
 ```bash
 cd Backend
-npm test            # 29 tes integrasi
+npm test            # 33 tes integrasi
 npm run db:check    # versi server, tabel, akun
 ```
 
