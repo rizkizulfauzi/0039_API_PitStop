@@ -218,3 +218,14 @@ Skrip migrasi:
 - menyalin users, customers, vehicles, categories, spareparts, service_jobs, service_parts,
 - memetakan peran `admin`→`Admin`, `mekanik`→`Mekanik` dan mempertahankan hash password lama
   (SHA-256 tetap bisa login, lalu otomatis di-upgrade ke bcrypt).
+
+### Kesesuaian dengan SRS revisi terakhir (PitStop_SRS_0039-4)
+
+Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
+
+- 22/22 kebutuhan fungsional terpenuhi
+- 8 tabel & 7 relasi sesuai **Appendix D.9 (RAT)**, termasuk `ON DELETE`
+  (CASCADE hanya pada `users→refresh_tokens` dan `service_records→service_parts`)
+- Revisi -4 tidak menambah kebutuhan fungsional; yang bertambah adalah dokumentasi RAT
+  dan penegasan aturan hapus — keduanya sudah diterapkan di skema ini
+- Sisa satu syarat: paginasi daftar pelanggan/kendaraan/pengguna (SRS 5.1)

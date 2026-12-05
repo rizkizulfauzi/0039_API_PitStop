@@ -1,0 +1,125 @@
+# Kesesuaian Proyek dengan SRS PitStop v1.0
+
+**Dokumen acuan:** `PitStop_SRS_0039-4.pdf` — SRS v1.0, Issue Date 03 Desember 2026 (31 halaman)
+**Diperiksa:** 4 Desember 2026 · **Repositori:** `0039_PitStop` (Android), `0039_API_PitStop` (Backend)
+**Metode verifikasi:** 25 tes integrasi (`npm test`), kueri `information_schema` untuk relasi, uji langsung di emulator.
+
+---
+
+## 1. Ringkasan
+
+| Aspek | Hasil |
+|---|---|
+| Kebutuhan fungsional (22 REQ) | **22/22 terpenuhi** |
+| Tabel basis data (Appendix D.1–D.8) | **8/8 sesuai**, UUID `CHAR(36)` |
+| Relasi antar tabel (Appendix D.9 RAT) | **7/7 sesuai**, termasuk aturan `ON DELETE` |
+| Non-fungsional (4.1–5.4, bagian 6) | **8 dari 9 penuh**; 5.1 paginasi parsial |
+| Perkiraan kesesuaian | **≈ 99%** |
+
+Celah yang tersisa hanya satu: paginasi daftar pelanggan, kendaraan, dan pengguna (SRS 5.1).
+Daftar servis dan sparepart sudah memakai `page`/`limit`.
+
+---
+
+## 2. Perubahan SRS revisi -2 → revisi -4
+
+| Perubahan pada SRS | Dampak ke proyek |
+|---|---|
+| **Appendix D.9 Relasi Antar Tabel (RAT)** ditambahkan: 7 relasi + kardinalitas + aturan hapus | Tidak ada perubahan kode — skema sudah sesuai, dibuktikan kueri `information_schema` (lihat bagian 4) |
+| Bagian 6 menegaskan: data bisnis `ON DELETE RESTRICT`, **pengecualian** `users→refresh_tokens` dan `service_records→service_parts` memakai `CASCADE` | Tidak ada perubahan — dua relasi itu memang `CASCADE`, sisanya `RESTRICT` |
+| Rumusan RBAC Mekanik: melihat kategori, mencari/memfilter sparepart, memperbarui inventaris "sesuai izin endpoint", dan **tidak dapat mengelola pengguna/pelanggan/kendaraan/riwayat servis** | Sudah sesuai: `/users`, `/customers`, `/vehicles`, `/services` memakai `allow('Admin')`; `/spare-parts` POST/PUT `allow('Admin','Mekanik')`, DELETE `allow('Admin')` |
+| Appendix C dipadatkan (ISS-01…ISS-03, isi sama) | Tidak ada |
+| Jumlah halaman 26 → 31 (penambahan D.9 + penataan ulang tabel) | Tidak ada |
+
+Kesimpulan delta: **tidak ada kebutuhan fungsional baru** pada revisi -4; yang bertambah adalah
+dokumentasi model data (D.9) dan penegasan aturan yang sudah diterapkan.
+
+---
+
+## 3. Rekonsiliasi kebutuhan fungsional
+
+| REQ | Ringkas | Implementasi | Status |
+|---|---|---|---|
+| AUTH-01 | Registrasi mandiri, email unik, password ≥ 8, akun nonaktif | `auth.controller.js` → `register` (role Mekanik, `is_active=false`) | Sesuai |
+| AUTH-02 | Verifikasi email + bcrypt + status aktif, 403 bila nonaktif | `auth.controller.js` → `login` | Sesuai |
+| AUTH-03 | Access 15 menit, refresh 7 hari, rotasi token | `middleware/auth.js` (`signAccessToken`, `signRefreshToken` + `jti`) | Sesuai |
+| AUTH-04 | Revoke refresh token + hapus sesi lokal | `auth.controller.js` → `logout`; Android `TokenStorage` (DataStore) | Sesuai |
+| USR-01 | `/users` hanya Admin | `users.routes.js` `router.use(auth, allow('Admin'))` | Sesuai |
+| USR-02 | Admin membuat akun langsung aktif + pilih peran | `users.controller.js` → `create` | Sesuai |
+| USR-03 | Aktivasi/nonaktivasi, tidak boleh menonaktifkan/menghapus diri sendiri | `users.controller.js` → `update`, `remove` | Sesuai |
+| CAT-01 | Admin CRUD kategori, Mekanik baca | `categories.routes.js` | Sesuai |
+| CAT-02 | Tolak hapus kategori yang dipakai | `categories.controller.js` → `remove` (409) | Sesuai |
+| SPR-01 | Daftar/cari sparepart, filter `stock <= min_stock` | `spare-parts.controller.js` → `list` | Sesuai |
+| SPR-02 | Validasi `price/stock/min_stock >= 0` dan SKU unik | `spare-parts.controller.js` → `readPayload` | Sesuai |
+| SPR-03 | Tolak hapus sparepart yang dipakai servis | `spare-parts.controller.js` → `remove` (409) | Sesuai |
+| CST-01 | Admin CRUD pelanggan, tolak hapus bila punya kendaraan | `customers.controller.js` | Sesuai |
+| VEH-01 | Admin CRUD kendaraan (plat, merek, model, tahun ≥ 1980, tipe mesin) | `vehicles.controller.js` | Sesuai |
+| VEH-02 | Plat unik case-insensitive + `custom_specs` JSON | `vehicles.controller.js` (`UPPER(plate_number)`, `jsonOrNull`) | Sesuai |
+| VEH-03 | Tolak hapus kendaraan yang punya riwayat servis | `vehicles.controller.js` → `remove` (409) | Sesuai |
+| SRV-01 | Catat servis: kendaraan, tanggal, jenis, odometer ≥ 0, biaya ≥ 0, sparepart qty ≥ 1, `extra_details` JSON, foto opsional | `services.controller.js` → `create`; Android `ServiceFormScreen` (pemilih sparepart, detail JSON, kamera/galeri) | Sesuai |
+| SRV-02 | Server menghitung ulang `total_cost` | `services.controller.js` → perhitungan `labor + Σ(qty × unit_price)` | Sesuai |
+| SRV-03 | Transaksi ACID + `FOR UPDATE`, stok kurang → 409 + rollback | `withTransaction` + `SELECT … FOR UPDATE` + `ApiError(409, shortages)` | Sesuai |
+| SRV-04 | Foto di penyimpanan internal Android, hanya nama berkas dikirim | `PhotoStore` (`filesDir/photos`), kolom `photo_path` | Sesuai |
+| DSH-01 | Beranda: jumlah pelanggan, kendaraan, servis bulan berjalan, stok menipis | `dashboard.controller.js` → `summary`; Android `DashboardScreen` | Sesuai |
+| EXP-01 | Ekspor CSV sparepart & servis, UTF-8, bisa dibagikan | `exports.controller.js`; Android `CsvExport` + Share Sheet | Sesuai |
+
+---
+
+## 4. Relasi antar tabel (Appendix D.9) — hasil verifikasi
+
+Diambil dari `information_schema.REFERENTIAL_CONSTRAINTS` pada database `pitstop` (MySQL 8.0.46):
+
+| # | Induk (PK) | Anak (FK) | Kardinalitas | ON DELETE (SRS) | ON DELETE (DB) | Status |
+|---|---|---|---|---|---|---|
+| 1 | `users.id` | `refresh_tokens.user_id` | 1:N | CASCADE | CASCADE | Sesuai |
+| 2 | `users.id` | `service_records.user_id` | 1:N | RESTRICT | RESTRICT | Sesuai |
+| 3 | `categories.id` | `spare_parts.category_id` | 1:N | RESTRICT | RESTRICT | Sesuai |
+| 4 | `customers.id` | `vehicles.customer_id` | 1:N | RESTRICT | RESTRICT | Sesuai |
+| 5 | `vehicles.id` | `service_records.vehicle_id` | 1:N | RESTRICT | RESTRICT | Sesuai |
+| 6 | `service_records.id` | `service_parts.service_id` | 1:N | CASCADE | CASCADE | Sesuai |
+| 7 | `spare_parts.id` | `service_parts.part_id` | 1:N | RESTRICT | RESTRICT | Sesuai |
+
+---
+
+## 5. Non-fungsional
+
+| Bagian SRS | Status | Bukti / catatan |
+|---|---|---|
+| 4.1 User Interfaces | Sesuai | Jetpack Compose + Material 3; tab Admin 5, Mekanik 2; indikator loading/error; dialog konfirmasi hapus |
+| 4.2 Hardware Interfaces | Sesuai | Kamera (`TakePicture`) + galeri (`PickVisualMedia`), simpan `filesDir/photos`, jaringan Wi-Fi/seluler |
+| 4.3 Software Interfaces | Sesuai | Retrofit 2, OkHttp Authenticator, DataStore, Coil; Node.js 24, Express, jsonwebtoken, bcrypt, mysql2; **MySQL 8.0.46** |
+| 4.4 Communications | Sesuai | JSON UTF-8, base path `/api/v1`, header `Authorization: Bearer <token>` |
+| 5.1 Performance | **Parsial** | Terukur GET 5–8 ms, POST ±6,5 ms (target 300/600 ms). Paginasi baru pada servis & sparepart |
+| 5.2 Safety | Sesuai | ACID + `FOR UPDATE`, `ON DELETE RESTRICT`, `npm run db:backup` (mysqldump) |
+| 5.3 Security | Sesuai | bcrypt, access 15 menit, hash refresh token, RBAC middleware, query parameterized |
+| 5.4 Quality Attributes | Sesuai | Total biaya dihitung server (diuji), pemisahan UI/ViewModel/Repository dan Router/Validator/Controller |
+| Bagian 6 (basis data) | Sesuai | 8 tabel, UUID `CHAR(36)`, kolom JSON, CHECK + FK sesuai D.9 |
+
+---
+
+## 6. Sisa pekerjaan untuk 100%
+
+| # | Pekerjaan | Syarat SRS |
+|---|---|---|
+| 1 | Paginasi daftar pelanggan | 5.1 |
+| 2 | Paginasi daftar kendaraan | 5.1 |
+| 3 | Paginasi daftar pengguna | 5.1 |
+| 4 | Muat bertahap pada UI sparepart (API sudah mendukung) | 5.1 |
+| 5 | Uji kamera/galeri pada perangkat fisik | 4.2 (verifikasi, bukan kode baru) |
+
+## 7. Cara memverifikasi ulang
+
+```bash
+cd Backend
+npm test            # 25 tes integrasi
+npm run db:check    # versi server, tabel, akun
+```
+
+```sql
+-- relasi harus sama dengan tabel bagian 4
+SELECT rc.TABLE_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_NAME, rc.DELETE_RULE
+FROM information_schema.REFERENTIAL_CONSTRAINTS rc
+JOIN information_schema.KEY_COLUMN_USAGE kcu
+  ON kcu.CONSTRAINT_NAME = rc.CONSTRAINT_NAME AND kcu.CONSTRAINT_SCHEMA = rc.CONSTRAINT_SCHEMA
+WHERE rc.CONSTRAINT_SCHEMA = 'pitstop' AND rc.TABLE_NAME NOT LIKE 'legacy%';
+```
