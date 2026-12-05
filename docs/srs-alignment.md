@@ -1,8 +1,8 @@
 # Kesesuaian Proyek dengan SRS PitStop v1.0
 
 **Dokumen acuan:** `PitStop_SRS_0039-4.pdf` — SRS v1.0, Issue Date 03 Desember 2026 (31 halaman)
-**Diperiksa:** 4 Desember 2026 · **Repositori:** `0039_PitStop` (Android), `0039_API_PitStop` (Backend)
-**Metode verifikasi:** 25 tes integrasi (`npm test`), kueri `information_schema` untuk relasi, uji langsung di emulator.
+**Diperiksa:** 5 Desember 2026 · **Repositori:** `0039_PitStop` (Android), `0039_API_PitStop` (Backend)
+**Metode verifikasi:** 29 tes integrasi (`npm test`), kueri `information_schema` untuk relasi, uji langsung di emulator.
 
 ---
 
@@ -13,11 +13,11 @@
 | Kebutuhan fungsional (22 REQ) | **22/22 terpenuhi** |
 | Tabel basis data (Appendix D.1–D.8) | **8/8 sesuai**, UUID `CHAR(36)` |
 | Relasi antar tabel (Appendix D.9 RAT) | **7/7 sesuai**, termasuk aturan `ON DELETE` |
-| Non-fungsional (4.1–5.4, bagian 6) | **8 dari 9 penuh**; 5.1 paginasi parsial |
-| Perkiraan kesesuaian | **≈ 99%** |
+| Non-fungsional (4.1–5.4, bagian 6) | **9/9 terpenuhi** |
+| Perkiraan kesesuaian | **100%** |
 
-Celah yang tersisa hanya satu: paginasi daftar pelanggan, kendaraan, dan pengguna (SRS 5.1).
-Daftar servis dan sparepart sudah memakai `page`/`limit`.
+Seluruh daftar memakai `page`/`limit` dengan `total` (SRS 5.1): servis, sparepart, pelanggan,
+kendaraan, dan pengguna — lengkap dengan tombol “Muat lebih banyak” di aplikasi Android.
 
 ---
 
@@ -89,7 +89,7 @@ Diambil dari `information_schema.REFERENTIAL_CONSTRAINTS` pada database `pitstop
 | 4.2 Hardware Interfaces | Sesuai | Kamera (`TakePicture`) + galeri (`PickVisualMedia`), simpan `filesDir/photos`, jaringan Wi-Fi/seluler |
 | 4.3 Software Interfaces | Sesuai | Retrofit 2, OkHttp Authenticator, DataStore, Coil; Node.js 24, Express, jsonwebtoken, bcrypt, mysql2; **MySQL 8.0.46** |
 | 4.4 Communications | Sesuai | JSON UTF-8, base path `/api/v1`, header `Authorization: Bearer <token>` |
-| 5.1 Performance | **Parsial** | Terukur GET 5–8 ms, POST ±6,5 ms (target 300/600 ms). Paginasi sudah pada servis, sparepart, dan pelanggan; kendaraan & pengguna menyusul |
+| 5.1 Performance | **Sesuai** | Terukur GET 5–8 ms, POST ±6,5 ms (target 300/600 ms). Paginasi `page`/`limit` + `total` pada servis, sparepart, pelanggan, kendaraan, pengguna |
 | 5.2 Safety | Sesuai | ACID + `FOR UPDATE`, `ON DELETE RESTRICT`, `npm run db:backup` (mysqldump) |
 | 5.3 Security | Sesuai | bcrypt, access 15 menit, hash refresh token, RBAC middleware, query parameterized |
 | 5.4 Quality Attributes | Sesuai | Total biaya dihitung server (diuji), pemisahan UI/ViewModel/Repository dan Router/Validator/Controller |
@@ -97,21 +97,26 @@ Diambil dari `information_schema.REFERENTIAL_CONSTRAINTS` pada database `pitstop
 
 ---
 
-## 6. Sisa pekerjaan untuk 100%
+## 6. Status pekerjaan
 
-| # | Pekerjaan | Syarat SRS |
-|---|---|---|
-| 1 | ~~Paginasi daftar pelanggan~~ (selesai: API + muat bertahap di Android) | 5.1 |
-| 2 | Paginasi daftar kendaraan | 5.1 |
-| 3 | Paginasi daftar pengguna | 5.1 |
-| 4 | Muat bertahap pada UI sparepart (API sudah mendukung) | 5.1 |
-| 5 | Uji kamera/galeri pada perangkat fisik | 4.2 (verifikasi, bukan kode baru) |
+Seluruh kebutuhan SRS sudah terpenuhi per 5 Desember 2026:
+
+| # | Pekerjaan | Syarat SRS | Status |
+|---|---|---|---|
+| 1 | Paginasi daftar pelanggan (API + muat bertahap) | 5.1 | Selesai |
+| 2 | Paginasi daftar kendaraan (API + muat bertahap) | 5.1 | Selesai |
+| 3 | Paginasi daftar pengguna (API + muat bertahap) | 5.1 | Selesai |
+| 4 | Muat bertahap pada UI sparepart | 5.1 | Selesai |
+| 5 | Detail kendaraan memakai `GET /vehicles/:id` | 3.4 REQ-VEH-02 | Selesai |
+
+Yang masih berupa *verifikasi perangkat*, bukan kode: uji kamera/galeri di HP fisik (emulator
+tanpa kamera) dan uji beban di atas 10.000 baris.
 
 ## 7. Cara memverifikasi ulang
 
 ```bash
 cd Backend
-npm test            # 25 tes integrasi
+npm test            # 29 tes integrasi
 npm run db:check    # versi server, tabel, akun
 ```
 

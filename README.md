@@ -229,3 +229,20 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
 - Revisi -4 tidak menambah kebutuhan fungsional; yang bertambah adalah dokumentasi RAT
   dan penegasan aturan hapus — keduanya sudah diterapkan di skema ini
 - Sisa satu syarat: paginasi daftar pelanggan/kendaraan/pengguna (SRS 5.1)
+
+
+---
+
+### Pembaruan 5 Desember 2026 — paginasi penuh, kesesuaian 100%
+
+- Seluruh endpoint daftar kini menerima `?page=&limit=` dan mengembalikan
+  `{ items, total, page, limit }`: `/services`, `/spare-parts`, `/customers`,
+  `/vehicles`, `/users`. `limit` dibatasi 1–200 lewat `pageParams`.
+- `GET /vehicles/:id` dipakai layar detail kendaraan, jadi tidak lagi bergantung
+  pada isi halaman pertama daftar.
+- Tes integrasi **25 → 29**: paginasi pelanggan, kendaraan, pengguna (termasuk
+  filter `role`), dan pembatasan `limit` di atas batas atas.
+- `docs/srs-alignment.md` diperbarui: 22/22 REQ, 8/8 tabel, 7/7 relasi D.9,
+  9/9 non-fungsional — **100%** sesuai SRS.
+- Verifikasi: `npm test` 29/29 lulus; `GET /customers?limit=1` →
+  `{"items":[…],"total":1,"page":1,"limit":1}`.
