@@ -260,3 +260,15 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
   → 409 (REQ-VEH-03), hapus sparepart yang sudah dipakai → 409 (REQ-SPR-03), dan filter
   `?low_stock=true` hanya mengembalikan `stock <= min_stock` (REQ-SPR-01).
 - `docs/srs-alignment.md` disesuaikan (33 tes, status butir 6).
+
+
+---
+
+### Pembaruan 6 Desember 2026 — lampirkan ulang foto bukti
+
+- Endpoint baru `PUT /api/v1/services/:id/photo` (khusus Admin) untuk mengisi atau mengganti
+  `photo_path` tanpa menyentuh data servis lain; `photo_path: null` melepas foto, id tidak ada → 404.
+- Menjawab kasus nyata: foto bukti hanya disimpan di penyimpanan internal aplikasi
+  (REQ-SRV-04), jadi ketika data aplikasi dibersihkan atau aplikasi dipasang ulang, berkasnya
+  hilang sementara database masih menyimpan nama berkasnya.
+- Tes integrasi **33 → 34**.
