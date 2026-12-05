@@ -89,7 +89,7 @@ Diambil dari `information_schema.REFERENTIAL_CONSTRAINTS` pada database `pitstop
 | 4.2 Hardware Interfaces | Sesuai | Kamera (`TakePicture`) + galeri (`PickVisualMedia`), simpan `filesDir/photos`, jaringan Wi-Fi/seluler |
 | 4.3 Software Interfaces | Sesuai | Retrofit 2, OkHttp Authenticator, DataStore, Coil; Node.js 24, Express, jsonwebtoken, bcrypt, mysql2; **MySQL 8.0.46** |
 | 4.4 Communications | Sesuai | JSON UTF-8, base path `/api/v1`, header `Authorization: Bearer <token>` |
-| 5.1 Performance | **Parsial** | Terukur GET 5–8 ms, POST ±6,5 ms (target 300/600 ms). Paginasi baru pada servis & sparepart |
+| 5.1 Performance | **Parsial** | Terukur GET 5–8 ms, POST ±6,5 ms (target 300/600 ms). Paginasi sudah pada servis, sparepart, dan pelanggan; kendaraan & pengguna menyusul |
 | 5.2 Safety | Sesuai | ACID + `FOR UPDATE`, `ON DELETE RESTRICT`, `npm run db:backup` (mysqldump) |
 | 5.3 Security | Sesuai | bcrypt, access 15 menit, hash refresh token, RBAC middleware, query parameterized |
 | 5.4 Quality Attributes | Sesuai | Total biaya dihitung server (diuji), pemisahan UI/ViewModel/Repository dan Router/Validator/Controller |
@@ -101,7 +101,7 @@ Diambil dari `information_schema.REFERENTIAL_CONSTRAINTS` pada database `pitstop
 
 | # | Pekerjaan | Syarat SRS |
 |---|---|---|
-| 1 | Paginasi daftar pelanggan | 5.1 |
+| 1 | ~~Paginasi daftar pelanggan~~ (selesai: API + muat bertahap di Android) | 5.1 |
 | 2 | Paginasi daftar kendaraan | 5.1 |
 | 3 | Paginasi daftar pengguna | 5.1 |
 | 4 | Muat bertahap pada UI sparepart (API sudah mendukung) | 5.1 |

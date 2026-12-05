@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { query } from '../../config/database.js';
 import { ApiError, asyncHandler } from '../../utils/http.js';
-import { optionalText, text } from '../../utils/validate.js';
+import { optionalText, pageParams, text } from '../../utils/validate.js';
 
 const mapCustomer = (c) => ({
   id: c.id,
@@ -14,19 +14,33 @@ const mapCustomer = (c) => ({
   updated_at: c.updated_at
 });
 
-/** REQ-CST-01: Admin mengelola profil pelanggan. */
+/** REQ-CST-01: Admin mengelola profil pelanggan (berpaginasi, SRS 5.1). */
 export const list = asyncHandler(async (req, res) => {
+  const { page, limit, offset } = pageParams(req.query, 50, 200);
   const q = `%${text(req.query.q, 100)}%`;
+  const where = 'WHERE c.name LIKE ? OR c.phone LIKE ? OR COALESCE(c.address, \'\') LIKE ?';
+
+  const totalRows = await query(
+    `SELECT COUNT(*) AS total FROM customers c ${where}`,
+    [q, q, q]
+  );
   const rows = await query(
     `SELECT c.*, COUNT(v.id) AS vehicle_count
      FROM customers c
      LEFT JOIN vehicles v ON v.customer_id = c.id
-     WHERE c.name LIKE ? OR c.phone LIKE ? OR COALESCE(c.address, '') LIKE ?
+     ${where}
      GROUP BY c.id
-     ORDER BY c.name`,
-    [q, q, q]
+     ORDER BY c.name
+     LIMIT ? OFFSET ?`,
+    [q, q, q, limit, offset]
   );
-  res.json(rows.map(mapCustomer));
+
+  res.json({
+    items: rows.map(mapCustomer),
+    total: Number(totalRows[0].total),
+    page,
+    limit
+  });
 });
 
 export const detail = asyncHandler(async (req, res) => {
