@@ -90,10 +90,14 @@ async function assertCustomer(customerId) {
   if (!rows.length) throw new ApiError(404, 'Pelanggan tidak ditemukan');
 }
 
+// REQ-VEH-02: unik case-insensitive; spasi diabaikan supaya "AB 1234 QA" = "AB1234QA".
+const normalizePlate = (value) => (value || '').toUpperCase().replace(/\s+/g, '');
+
 async function assertPlateUnique(plate, exceptId = null) {
   const rows = await query(
-    `SELECT id FROM vehicles WHERE UPPER(plate_number) = UPPER(?)${exceptId ? ' AND id <> ?' : ''} LIMIT 1`,
-    exceptId ? [plate, exceptId] : [plate]
+    `SELECT id FROM vehicles
+      WHERE UPPER(REPLACE(plate_number, ' ', '')) = ?${exceptId ? ' AND id <> ?' : ''} LIMIT 1`,
+    exceptId ? [normalizePlate(plate), exceptId] : [normalizePlate(plate)]
   );
   if (rows.length) throw new ApiError(409, 'Nomor polisi sudah terdaftar');
 }
@@ -129,7 +133,7 @@ export const update = asyncHandler(async (req, res) => {
 
   const payload = readPayload(req.body, current);
   if (payload.customerId !== current.customer_id) await assertCustomer(payload.customerId);
-  if (payload.plate.toUpperCase() !== current.plate_number.toUpperCase()) {
+  if (normalizePlate(payload.plate) !== normalizePlate(current.plate_number)) {
     await assertPlateUnique(payload.plate, req.params.id);
   }
 
