@@ -319,3 +319,29 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
 
 > `admin@pitstop.local` / `mekanik@pitstop.local` hanya ada di database hasil `npm run seed`
 > (database baru). Di database `pitstop` yang dipakai sehari-hari, dua akun di atas yang ada.
+
+
+---
+
+### Audit validasi 24 Desember 2026
+
+**Backend — dua celah nyata ditemukan & diperbaiki:**
+- `service_date` mustahil (mis. `2026-13-40`, `2026-02-30`) dulu lolos validasi regex dan
+  berakhir HTTP 500 dari MySQL. `isIsoDate` sekarang memeriksa tanggal kalender sungguhan
+  dan membalas 400 "Tanggal servis tidak valid".
+- Nomor polisi `AB 1234 QA` dan `AB1234QA` dulu dianggap dua kendaraan berbeda.
+  `assertPlateUnique` kini membandingkan `UPPER(REPLACE(plate_number,' ',''))`, jadi
+  perbedaan spasi dan huruf besar/kecil dianggap duplikat (REQ-VEH-02).
+
+**Yang sudah benar dan dibuktikan dengan probe 93 cek API (DB QA terpisah):**
+- Email unik case-insensitive & di-trim (register, admin buat pengguna, update pengguna);
+  email yang tidak valid → 400; password < 8 → 400; role selain Admin/Mekanik → 400.
+- Nama kategori unik case-insensitive dan di-trim (buat & ubah) → 409.
+- SKU sparepart unik case-insensitive dan di-trim (buat & ubah) → 409.
+- Plat unik, tahun 1980–tahun depan, merek/model/tipe mesin wajib, pelanggan valid.
+- Servis: tanggal, odometer ≥ 0 bulat, biaya ≥ 0, qty ≥ 1 bulat, sparepart ganda ditolak,
+  stok kurang → 409, `extra_details` harus objek JSON.
+- RBAC Mekanik: 403 pada /users, /customers, /vehicles, /services; boleh lihat & tambah sparepart.
+
+**Tes integrasi: 34 → 38** (email unik, plat unik beda spasi, tanggal mustahil, dashboard
+hanya menghitung bulan berjalan).
