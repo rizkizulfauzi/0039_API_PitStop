@@ -19,11 +19,15 @@ export function errorHandler(error, req, res, _next) {
     error?.code === 'ECONNREFUSED' ||
     error?.code === 'PROTOCOL_CONNECTION_LOST' ||
     error?.code === 'ER_ACCESS_DENIED_ERROR' ||
-    error?.code === 'ER_BAD_DB_ERROR'
+    error?.code === 'ER_BAD_DB_ERROR' ||
+    error?.code === 'ECONNRESET' ||
+    error?.code === 'ETIMEDOUT' ||
+    error?.code === 'ER_SERVER_SHUTDOWN' ||
+    error?.code === 'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR'
   ) {
     console.error('[db]', error.code, error.message);
     return res.status(503).json({
-      message: 'Database tidak dapat diakses. Pastikan MySQL (XAMPP) berjalan dan database pitstop ada.'
+      message: 'Database tidak dapat diakses. Pastikan MySQL berjalan dan database pitstop ada.'
     });
   }
   console.error('[api]', error);

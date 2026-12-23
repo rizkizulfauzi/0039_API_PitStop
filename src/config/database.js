@@ -11,13 +11,33 @@ export const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   charset: 'utf8mb4',
-  dateStrings: true
+  dateStrings: true,
+  // Deteksi koneksi yang sudah diputus MySQL (misal setelah MySQL di-restart)
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0
 });
 
 export async function query(sql, params = []) {
-  const [rows] = await pool.query(sql, params);
-  return rows;
+  try {
+    const [rows] = await pool.query(sql, params);
+    return rows;
+  } catch (error) {
+    // Koneksi lama bisa terputus kalau MySQL di-restart; buka koneksi baru lalu ulangi sekali.
+    if (STALE_CONNECTION.has(error?.code)) {
+      const [rows] = await pool.query(sql, params);
+      return rows;
+    }
+    throw error;
+  }
 }
+
+const STALE_CONNECTION = new Set([
+  'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR',
+  'PROTOCOL_CONNECTION_LOST',
+  'ECONNRESET',
+  'EPIPE',
+  'ER_SERVER_SHUTDOWN'
+]);
 
 /** Satu koneksi + transaksi ACID (COMMIT/ROLLBACK) untuk pencatatan servis. */
 export async function withTransaction(work) {
