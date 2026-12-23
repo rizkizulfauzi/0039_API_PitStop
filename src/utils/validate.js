@@ -19,7 +19,14 @@ export const toMoney = (value) => {
   return Math.round(n * 100) / 100;
 };
 
-export const isIsoDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+export const isIsoDate = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // Tolak tanggal kalender yang tidak ada (2026-02-30, 2026-13-40) dan di luar rentang DATE MySQL.
+  const year = Number(value.slice(0, 4));
+  if (year < 1000) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 export const jsonOrNull = (value) => {
   if (value === null || value === undefined || value === '') return null;

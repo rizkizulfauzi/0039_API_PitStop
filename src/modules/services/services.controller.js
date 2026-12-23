@@ -114,7 +114,9 @@ function readPayload(body) {
   const rawParts = body.parts === undefined ? [] : body.parts;
 
   if (!vehicleId) throw new ApiError(400, 'Kendaraan wajib dipilih');
-  if (!isIsoDate(serviceDate)) throw new ApiError(400, 'Tanggal servis harus berformat YYYY-MM-DD');
+  if (!isIsoDate(serviceDate)) {
+    throw new ApiError(400, 'Tanggal servis tidak valid. Gunakan format YYYY-MM-DD dan tanggal yang ada.');
+  }
   if (!serviceType) throw new ApiError(400, 'Jenis layanan wajib diisi');
   if (odometer === null || odometer < 0) throw new ApiError(400, 'Odometer harus angka >= 0');
   if (laborCost === null) throw new ApiError(400, 'Biaya jasa harus angka >= 0');
