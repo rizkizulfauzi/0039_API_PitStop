@@ -289,3 +289,22 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
   vehicles, service_records, service_parts), 7 relasi Appendix D.9 tetap utuh, dan jumlah
   baris tidak berubah. Semua endpoint diuji ulang: 200.
 - Pemulihan bila dibutuhkan: `mysql -u root pitstop < backups/legacy-arsip-<stamp>.sql`.
+
+
+---
+
+### Perbaikan 24 Desember 2026 — login gagal 500 setelah MySQL restart
+
+- **Gejala:** aplikasi menampilkan "Terjadi kesalahan pada server" saat login, padahal email ada.
+- **Penyebab:** proses `node src/server.js` sudah berjalan lama (sejak 6 Des) sementara MySQL
+  di-restart di tengah jalan. Koneksi lama di pool sudah mati, sehingga query pertama
+  (login) melempar `PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR` dan handler jatuh ke HTTP 500.
+- **Perbaikan:**
+  - `pool` memakai `enableKeepAlive` + `keepAliveInitialDelay: 0`.
+  - `query()` mengulang sekali dengan koneksi baru bila error-nya koneksi mati
+    (`PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR`, `PROTOCOL_CONNECTION_LOST`, `ECONNRESET`, `EPIPE`,
+    `ER_SERVER_SHUTDOWN`).
+  - `error.js` memetakan kode-kode itu ke **503** "Database tidak dapat diakses" dengan pesan
+    yang tidak lagi menyebut XAMPP.
+- **Catatan:** restart `node src/server.js` setelah `db:check` gagal atau MySQL di-restart.
+- Tes integrasi tetap **34/34 lulus**.
