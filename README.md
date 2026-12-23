@@ -308,3 +308,14 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
     yang tidak lagi menyebut XAMPP.
 - **Catatan:** restart `node src/server.js` setelah `db:check` gagal atau MySQL di-restart.
 - Tes integrasi tetap **34/34 lulus**.
+
+
+### Akun yang aktif di database saat ini (24 Desember 2026)
+
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Admin | `admin@pitstop.test` | `Admin12345` |
+| Mekanik | `mekanik@pitstop.com` | `Mekanik12345` |
+
+> `admin@pitstop.local` / `mekanik@pitstop.local` hanya ada di database hasil `npm run seed`
+> (database baru). Di database `pitstop` yang dipakai sehari-hari, dua akun di atas yang ada.
