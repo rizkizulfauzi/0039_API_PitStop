@@ -345,3 +345,27 @@ Laporan lengkap ada di [`docs/srs-alignment.md`](docs/srs-alignment.md):
 
 **Tes integrasi: 34 → 38** (email unik, plat unik beda spasi, tanggal mustahil, dashboard
 hanya menghitung bulan berjalan).
+
+
+---
+
+### Pemeriksaan akhir 24 Desember 2026 — semua fitur normal
+
+Seluruh alur diuji ulang pada database `pitstop` yang sebenarnya (8 tabel, 2 akun):
+
+| Modul | Hasil |
+|---|---|
+| Autentikasi (login, logout, rotasi refresh token) | normal |
+| Beranda (4 KPI, pendapatan, servis terbaru, peringatan stok) | normal, angka dari server |
+| Servis (daftar, detail, foto bukti, tambah, hapus + stok kembali) | normal |
+| Sparepart (daftar, cari, filter stok menipis, tambah/ubah/hapus) | normal |
+| Kategori (tambah/ubah/hapus, validasi nama unik) | normal |
+| Pelanggan → Kendaraan → Detail (spesifikasi JSON) | normal |
+| Pengguna (tambah, aktivasi, ubah peran, hapus) | normal, error tampil di dalam dialog |
+| Ekspor CSV (sparepart & servis, UTF-8, Share Sheet) | normal, berkas terbentuk |
+| RBAC Mekanik (2 tab: Sparepart + Kategori baca-saja) | normal, server menolak 403 di modul lain |
+
+- `npm test` → **38/38 lulus**.
+- Database bersih: tidak ada database QA tersisa (`SHOW DATABASES LIKE 'pitstop%'` → hanya `pitstop`),
+  tidak ada akun uji tersisa, dan data asli tidak berubah (2 user, 2 servis, 2 sparepart,
+  2 kategori, 2 pelanggan, 2 kendaraan).
