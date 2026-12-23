@@ -455,6 +455,90 @@ test('limit paginasi dibatasi batas atas', async () => {
   assert.equal(res.data.limit, 200);
 });
 
+test('email pengguna unik tanpa peduli huruf besar/kecil', async () => {
+  const create = await api('/auth/register', {
+    method: 'POST',
+    body: { name: 'Unik', email: `Unik.${suffix}@pitstop.local`, password: 'Rahasia123' }
+  });
+  assert.equal(create.status, 201);
+  assert.equal(create.data.user.email, `unik.${suffix}@pitstop.local`);
+
+  const upper = await api('/auth/register', {
+    method: 'POST',
+    body: { name: 'Unik 2', email: `UNIK.${suffix}@PITSTOP.LOCAL`, password: 'Rahasia123' }
+  });
+  assert.equal(upper.status, 409);
+});
+
+test('nomor polisi unik meski beda spasi dan huruf', async () => {
+  const a = await api('/vehicles', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      customer_id: state.customerId,
+      plate_number: `QA ${suffix}`,
+      brand: 'Honda',
+      model: 'Beat',
+      year: 2021,
+      engine_type: '110cc'
+    }
+  });
+  assert.equal(a.status, 201);
+
+  const b = await api('/vehicles', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      customer_id: state.customerId,
+      plate_number: `qa${suffix}`,
+      brand: 'Honda',
+      model: 'Beat',
+      year: 2021,
+      engine_type: '110cc'
+    }
+  });
+  assert.equal(b.status, 409);
+});
+
+test('tanggal servis yang tidak ada di kalender ditolak 400', async () => {
+  const res = await api('/services', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      vehicle_id: state.vehicleId,
+      service_date: '2026-13-40',
+      service_type: 'Uji Tanggal',
+      odometer: 0,
+      labor_cost: 0,
+      parts: []
+    }
+  });
+  assert.equal(res.status, 400);
+});
+
+test('dashboard hanya menghitung servis bulan berjalan', async () => {
+  const before = await api('/dashboard/summary', { token: adminToken });
+  assert.equal(before.status, 200);
+
+  const old = await api('/services', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      vehicle_id: state.vehicleId,
+      service_date: '2020-01-15',
+      service_type: 'Servis Bulan Lalu',
+      odometer: 10,
+      labor_cost: 50000,
+      parts: []
+    }
+  });
+  assert.equal(old.status, 201);
+
+  const after = await api('/dashboard/summary', { token: adminToken });
+  assert.equal(after.data.services_this_month, before.data.services_this_month);
+  assert.equal(after.data.revenue_this_month, before.data.revenue_this_month);
+});
+
 test('logout mencabut refresh token', async () => {
   const res = await api('/auth/logout', {
     method: 'POST',
